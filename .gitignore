@@ -1,0 +1,12 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# Derleme çıktıları
+bin/
+obj/
+
+# Veritabanı ve gizli ayarlar
+*.db
+appsettings.Local.json
