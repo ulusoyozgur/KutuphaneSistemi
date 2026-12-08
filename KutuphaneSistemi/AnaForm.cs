@@ -46,7 +46,28 @@ public partial class AnaForm : Form
             form.ShowDialog(this);
         };
 
+        // Üyeler: Kitaplar düğmesinden farklı olarak koyu zeminli kart
+        var btnUyeler = new Button
+        {
+            Text = "Üyeler",
+            Size = new Size(220, 90),
+            Location = new Point(280, 120),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(30, 41, 59),
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI Semibold", 13F),
+            Cursor = Cursors.Hand
+        };
+        btnUyeler.FlatAppearance.BorderSize = 0;
+        btnUyeler.FlatAppearance.MouseOverBackColor = Color.FromArgb(51, 65, 85);
+        btnUyeler.Click += (_, _) =>
+        {
+            using var form = new UyeListeForm();
+            form.ShowDialog(this);
+        };
+
         Controls.Add(baslik);
         Controls.Add(btnKitaplar);
+        Controls.Add(btnUyeler);
     }
 }
