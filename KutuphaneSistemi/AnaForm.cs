@@ -66,8 +66,29 @@ public partial class AnaForm : Form
             form.ShowDialog(this);
         };
 
+        // Ödünç / İade: çivit mavisi dolu kart, ana işlem olduğu için en geniş düğme
+        var btnOdunc = new Button
+        {
+            Text = "Ödünç / İade",
+            Size = new Size(460, 90),
+            Location = new Point(40, 230),
+            FlatStyle = FlatStyle.Flat,
+            BackColor = Color.FromArgb(79, 70, 229),
+            ForeColor = Color.White,
+            Font = new Font("Segoe UI Semibold", 14F),
+            Cursor = Cursors.Hand
+        };
+        btnOdunc.FlatAppearance.BorderSize = 0;
+        btnOdunc.FlatAppearance.MouseOverBackColor = Color.FromArgb(67, 56, 202);
+        btnOdunc.Click += (_, _) =>
+        {
+            using var form = new OduncForm();
+            form.ShowDialog(this);
+        };
+
         Controls.Add(baslik);
         Controls.Add(btnKitaplar);
         Controls.Add(btnUyeler);
+        Controls.Add(btnOdunc);
     }
 }
