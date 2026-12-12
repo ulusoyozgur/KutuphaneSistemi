@@ -1,94 +1,139 @@
+using DevExpress.Images;
+using DevExpress.Utils.Svg;
+using DevExpress.XtraBars;
+using DevExpress.XtraBars.Ribbon;
+using DevExpress.XtraTab;
+using DevExpress.XtraTabbedMdi;
+using KutuphaneSistemi.Data;
 using KutuphaneSistemi.Forms;
 
 namespace KutuphaneSistemi;
 
-public partial class AnaForm : Form
+/// <summary>
+/// Ana pencere: üstte Ribbon menü, ortada sekmeli çalışma alanı, altta durum çubuğu.
+/// Kitap, üye ve ödünç ekranları ana pencerenin içinde sekme olarak açılır.
+/// </summary>
+public partial class AnaForm : RibbonForm
 {
+    private readonly RibbonControl ribbon = new();
+    private readonly RibbonStatusBar durumCubugu = new();
+    private readonly XtraTabbedMdiManager sekmeYoneticisi = new();
+
+    private readonly BarStaticItem lblKitap = new();
+    private readonly BarStaticItem lblOdunc = new();
+    private readonly BarStaticItem lblGeciken = new();
+
+    private readonly KitapRepository kitapRepo = new();
+    private readonly OduncRepository oduncRepo = new();
+
     public AnaForm()
     {
         InitializeComponent();
-        MenuyuKur();
+        ArayuzuKur();
+        Load += (_, _) => DurumuGuncelle();
     }
 
-    /// <summary>
-    /// Geçici ana menü. DevExpress aşamasında Ribbon menü ve dashboard ile değiştirilecek.
-    /// </summary>
-    private void MenuyuKur()
+    private void ArayuzuKur()
     {
-        BackColor = Color.FromArgb(248, 250, 252);
-        Font = new Font("Segoe UI", 10F);
+        Text = "Kütüphane Yönetim Sistemi";
+        WindowState = FormWindowState.Maximized;
+        IsMdiContainer = true;
 
-        var baslik = new Label
-        {
-            Text = "📚  Kütüphane Yönetim Sistemi",
-            Font = new Font("Segoe UI Semibold", 20F),
-            ForeColor = Color.FromArgb(15, 23, 42),
-            AutoSize = true,
-            Location = new Point(40, 40)
-        };
+        // --- Ribbon ---
+        ribbon.ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False;
+        ribbon.ShowToolbarCustomizeItem = false;
+        ribbon.RibbonStyle = RibbonControlStyle.Office2019;
 
-        var btnKitaplar = new Button
-        {
-            Text = "Kitaplar",
-            Size = new Size(220, 90),
-            Location = new Point(40, 120),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.White,
-            ForeColor = Color.FromArgb(15, 23, 42),
-            Font = new Font("Segoe UI Semibold", 13F),
-            Cursor = Cursors.Hand
-        };
-        btnKitaplar.FlatAppearance.BorderColor = Color.FromArgb(203, 213, 225);
-        btnKitaplar.FlatAppearance.MouseOverBackColor = Color.FromArgb(239, 246, 255);
-        btnKitaplar.Click += (_, _) =>
-        {
-            using var form = new KitapListeForm();
-            form.ShowDialog(this);
-        };
+        var sayfa = new RibbonPage("Ana Sayfa");
 
-        // Üyeler: Kitaplar düğmesinden farklı olarak koyu zeminli kart
-        var btnUyeler = new Button
-        {
-            Text = "Üyeler",
-            Size = new Size(220, 90),
-            Location = new Point(280, 120),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(30, 41, 59),
-            ForeColor = Color.White,
-            Font = new Font("Segoe UI Semibold", 13F),
-            Cursor = Cursors.Hand
-        };
-        btnUyeler.FlatAppearance.BorderSize = 0;
-        btnUyeler.FlatAppearance.MouseOverBackColor = Color.FromArgb(51, 65, 85);
-        btnUyeler.Click += (_, _) =>
-        {
-            using var form = new UyeListeForm();
-            form.ShowDialog(this);
-        };
+        var grpKayitlar = new RibbonPageGroup("Kayıtlar") { AllowTextClipping = false };
+        grpKayitlar.ItemLinks.Add(BuyukDugme("Kitaplar", "svgimages/icon%20builder/actions_book.svg",
+            "Kitapları listele, ekle, düzenle", () => SekmeAc<KitapListeForm>()));
+        grpKayitlar.ItemLinks.Add(BuyukDugme("Üyeler", "svgimages/business%20objects/bo_employee.svg",
+            "Öğrenci ve personel kayıtları", () => SekmeAc<UyeListeForm>()));
 
-        // Ödünç / İade: çivit mavisi dolu kart, ana işlem olduğu için en geniş düğme
-        var btnOdunc = new Button
-        {
-            Text = "Ödünç / İade",
-            Size = new Size(460, 90),
-            Location = new Point(40, 230),
-            FlatStyle = FlatStyle.Flat,
-            BackColor = Color.FromArgb(79, 70, 229),
-            ForeColor = Color.White,
-            Font = new Font("Segoe UI Semibold", 14F),
-            Cursor = Cursors.Hand
-        };
-        btnOdunc.FlatAppearance.BorderSize = 0;
-        btnOdunc.FlatAppearance.MouseOverBackColor = Color.FromArgb(67, 56, 202);
-        btnOdunc.Click += (_, _) =>
-        {
-            using var form = new OduncForm();
-            form.ShowDialog(this);
-        };
+        var grpIslemler = new RibbonPageGroup("İşlemler") { AllowTextClipping = false };
+        grpIslemler.ItemLinks.Add(BuyukDugme("Ödünç / İade", "svgimages/business%20objects/bo_transition.svg",
+            "Kitap ödünç ver, iade al, gecikmeleri izle", () => SekmeAc<OduncForm>()));
 
-        Controls.Add(baslik);
-        Controls.Add(btnKitaplar);
-        Controls.Add(btnUyeler);
-        Controls.Add(btnOdunc);
+        var grpGorunum = new RibbonPageGroup("Görünüm") { AllowTextClipping = false };
+        grpGorunum.ItemLinks.Add(BuyukDugme("Yenile", "svgimages/icon%20builder/actions_refresh.svg",
+            "Durum çubuğundaki sayıları yenile", DurumuGuncelle));
+        var tema = new SkinDropDownButtonItem { Caption = "Tema", RibbonStyle = RibbonItemStyles.Large };
+        ribbon.Items.Add(tema);
+        grpGorunum.ItemLinks.Add(tema);
+
+        sayfa.Groups.AddRange(new[] { grpKayitlar, grpIslemler, grpGorunum });
+        ribbon.Pages.Add(sayfa);
+
+        // --- Durum çubuğu ---
+        durumCubugu.Ribbon = ribbon;
+        foreach (var etiket in new[] { lblKitap, lblOdunc, lblGeciken })
+        {
+            ribbon.Items.Add(etiket);
+            durumCubugu.ItemLinks.Add(etiket);
+        }
+
+        // --- Sekmeli çalışma alanı ---
+        sekmeYoneticisi.MdiParent = this;
+        sekmeYoneticisi.ClosePageButtonShowMode = ClosePageButtonShowMode.InAllTabPageHeaders;
+        sekmeYoneticisi.PageRemoved += (_, _) => DurumuGuncelle();
+        MdiChildActivate += (_, _) => DurumuGuncelle();
+
+        Controls.Add(ribbon);
+        Controls.Add(durumCubugu);
+        Ribbon = ribbon;
+        StatusBar = durumCubugu;
+    }
+
+    private BarButtonItem BuyukDugme(string baslik, string svgYolu, string ipucu, Action tiklama)
+    {
+        var dugme = new BarButtonItem(ribbon.Manager, baslik) { RibbonStyle = RibbonItemStyles.Large };
+        dugme.ImageOptions.SvgImage = Ikon(svgYolu);
+        dugme.Hint = ipucu;
+        dugme.ItemClick += (_, _) => tiklama();
+        return dugme;
+    }
+
+    /// <summary>DevExpress'in hazır SVG ikon kütüphanesinden ikon yükler; bulunamazsa ikonsuz devam eder.</summary>
+    private static SvgImage? Ikon(string yol)
+    {
+        try { return ImageResourceCache.Default.GetSvgImage(yol); }
+        catch { return null; }
+    }
+
+    /// <summary>Ekranı sekme olarak açar; zaten açıksa o sekmeye geçer.</summary>
+    private void SekmeAc<T>() where T : Form, new()
+    {
+        var acik = MdiChildren.OfType<T>().FirstOrDefault();
+        if (acik != null)
+        {
+            acik.Activate();
+            return;
+        }
+
+        var form = new T { MdiParent = this };
+        form.FormClosed += (_, _) => DurumuGuncelle();
+        form.Show();
+    }
+
+    /// <summary>Durum çubuğundaki özet sayıları veritabanından günceller.</summary>
+    private void DurumuGuncelle()
+    {
+        try
+        {
+            var kitaplar = kitapRepo.TumunuGetir();
+            var aktifler = oduncRepo.Listele(OduncRepository.Filtre.Odunctekiler);
+            var geciken = aktifler.Count(o => o.Gecikti);
+
+            lblKitap.Caption = $"📚 {kitaplar.Count} kitap ({kitaplar.Sum(k => k.Adet)} kopya)";
+            lblOdunc.Caption = $"📤 {aktifler.Count} kitap ödünçte";
+            lblGeciken.Caption = geciken > 0 ? $"⚠ {geciken} gecikmiş ödünç" : "✓ Gecikmiş ödünç yok";
+            lblGeciken.ItemAppearance.Normal.ForeColor = geciken > 0 ? Color.FromArgb(220, 38, 38) : Color.Empty;
+        }
+        catch
+        {
+            // Durum çubuğu yalnızca bilgi amaçlı; hata olursa uygulamayı durdurmaz
+        }
     }
 }
