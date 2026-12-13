@@ -9,10 +9,6 @@ using KutuphaneSistemi.Forms;
 
 namespace KutuphaneSistemi;
 
-/// <summary>
-/// Ana pencere: üstte Ribbon menü, ortada sekmeli çalışma alanı, altta durum çubuğu.
-/// Kitap, üye ve ödünç ekranları ana pencerenin içinde sekme olarak açılır.
-/// </summary>
 public partial class AnaForm : RibbonForm
 {
     private readonly RibbonControl ribbon = new();
@@ -39,7 +35,6 @@ public partial class AnaForm : RibbonForm
         WindowState = FormWindowState.Maximized;
         IsMdiContainer = true;
 
-        // --- Ribbon ---
         ribbon.ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False;
         ribbon.ShowToolbarCustomizeItem = false;
         ribbon.RibbonStyle = RibbonControlStyle.Office2019;
@@ -66,7 +61,6 @@ public partial class AnaForm : RibbonForm
         sayfa.Groups.AddRange(new[] { grpKayitlar, grpIslemler, grpGorunum });
         ribbon.Pages.Add(sayfa);
 
-        // --- Durum çubuğu ---
         durumCubugu.Ribbon = ribbon;
         foreach (var etiket in new[] { lblKitap, lblOdunc, lblGeciken })
         {
@@ -74,7 +68,6 @@ public partial class AnaForm : RibbonForm
             durumCubugu.ItemLinks.Add(etiket);
         }
 
-        // --- Sekmeli çalışma alanı ---
         sekmeYoneticisi.MdiParent = this;
         sekmeYoneticisi.ClosePageButtonShowMode = ClosePageButtonShowMode.InAllTabPageHeaders;
         sekmeYoneticisi.PageRemoved += (_, _) => DurumuGuncelle();
@@ -95,14 +88,12 @@ public partial class AnaForm : RibbonForm
         return dugme;
     }
 
-    /// <summary>DevExpress'in hazır SVG ikon kütüphanesinden ikon yükler; bulunamazsa ikonsuz devam eder.</summary>
     private static SvgImage? Ikon(string yol)
     {
         try { return ImageResourceCache.Default.GetSvgImage(yol); }
         catch { return null; }
     }
 
-    /// <summary>Ekranı sekme olarak açar; zaten açıksa o sekmeye geçer.</summary>
     private void SekmeAc<T>() where T : Form, new()
     {
         var acik = MdiChildren.OfType<T>().FirstOrDefault();
@@ -117,7 +108,6 @@ public partial class AnaForm : RibbonForm
         form.Show();
     }
 
-    /// <summary>Durum çubuğundaki özet sayıları veritabanından günceller.</summary>
     private void DurumuGuncelle()
     {
         try
@@ -133,7 +123,6 @@ public partial class AnaForm : RibbonForm
         }
         catch
         {
-            // Durum çubuğu yalnızca bilgi amaçlı; hata olursa uygulamayı durdurmaz
         }
     }
 }

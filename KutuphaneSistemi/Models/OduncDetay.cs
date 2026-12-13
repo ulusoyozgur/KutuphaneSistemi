@@ -1,6 +1,5 @@
 namespace KutuphaneSistemi.Models;
 
-/// <summary>Listelerde gösterilmek üzere kitap ve üye bilgisiyle zenginleştirilmiş ödünç kaydı.</summary>
 public class OduncDetay : Odunc
 {
     public string KitapBaslik { get; set; } = "";
@@ -8,7 +7,6 @@ public class OduncDetay : Odunc
     public string UyeAdSoyad { get; set; } = "";
     public string UyeTipi { get; set; } = "";
 
-    /// <summary>Tablodaki "Durum" sütununda gösterilecek açıklama.</summary>
     public string DurumMetni
     {
         get

@@ -1,19 +1,38 @@
+using DevExpress.XtraEditors;
+using ComboBox = System.Windows.Forms.ComboBox;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
 using KutuphaneSistemi.Data;
 using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Forms;
 
-/// <summary>Üyeleri listeler; tipe göre süzme, arama, ekleme, düzenleme ve silme sunar.</summary>
 public class UyeListeForm : Form
 {
+    public class UyeSatiri
+    {
+        public Kisi Uye { get; init; } = null!;
+        public string AdSoyad => Uye.AdSoyad;
+        public string Tip => Uye.UyeTipi;
+        public string No => Uye switch { Ogrenci o => o.OgrenciNo, Personel p => p.SicilNo, _ => "" };
+        public string Birim => Uye switch { Ogrenci o => o.Bolum, Personel p => p.Birim, _ => "" };
+        public string Telefon => Uye.Telefon;
+        public string Eposta => Uye.Eposta;
+        public DateTime KayitTarihi => Uye.KayitTarihi;
+        public int Odunc { get; init; }
+        public bool SinirDoldu => Odunc >= Uye.MaksOduncSayisi;
+    }
+
     private readonly UyeRepository repo = new();
 
     private readonly TextBox txtArama = new();
     private readonly ComboBox cmbTip = new();
-    private readonly DataGridView grid = new();
+    private readonly GridControl gc;
+    private readonly GridView gv;
     private readonly Button btnEkle = new();
     private readonly Button btnDuzenle = new();
     private readonly Button btnSil = new();
+    private readonly Button btnExcel = new();
     private readonly Label lblDurum = new();
 
     private const string TipTumu = "Tüm üyeler";
@@ -22,6 +41,7 @@ public class UyeListeForm : Form
 
     public UyeListeForm()
     {
+        (gc, gv) = GridStil.Olustur();
         ArayuzuKur();
         Load += (_, _) => Listele();
     }
@@ -31,11 +51,9 @@ public class UyeListeForm : Form
         Text = "Üyeler";
         ClientSize = new Size(1000, 600);
         MinimumSize = new Size(820, 450);
-        StartPosition = FormStartPosition.CenterParent;
         Font = new Font("Segoe UI", 10F);
         BackColor = Color.FromArgb(248, 250, 252);
 
-        // --- Üst çubuk ---
         var ustPanel = new Panel { Dock = DockStyle.Top, Height = 64, Padding = new Padding(16, 14, 16, 10) };
 
         txtArama.PlaceholderText = "🔍  Ad, soyad, numara veya e-posta...";
@@ -45,7 +63,6 @@ public class UyeListeForm : Form
         txtArama.Location = new Point(16, 16);
         txtArama.TextChanged += (_, _) => Listele();
 
-        // Tip süzgeci: açılır liste, arama kutusundan farklı olarak gri zeminli
         cmbTip.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbTip.FlatStyle = FlatStyle.Flat;
         cmbTip.BackColor = Color.FromArgb(241, 245, 249);
@@ -75,7 +92,9 @@ public class UyeListeForm : Form
         btnSil.FlatAppearance.MouseOverBackColor = Color.FromArgb(254, 226, 226);
         btnSil.Click += (_, _) => Sil();
 
-        // Düğmeler sağa yaslı; pencere boyutu değişince birlikte kayarlar
+        GridStil.ExcelDugmesi(btnExcel);
+        btnExcel.Click += (_, _) => GridStil.ExceleAktar(this, gc, "uyeler");
+
         var dugmeler = new FlowLayoutPanel
         {
             Dock = DockStyle.Right,
@@ -83,52 +102,35 @@ public class UyeListeForm : Form
             WrapContents = false,
             AutoSize = true
         };
-        dugmeler.Controls.Add(btnEkle);
-        dugmeler.Controls.Add(btnDuzenle);
-        dugmeler.Controls.Add(btnSil);
+        dugmeler.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnSil, btnExcel });
 
         ustPanel.Controls.Add(txtArama);
         ustPanel.Controls.Add(cmbTip);
         ustPanel.Controls.Add(dugmeler);
 
-        // --- Tablo ---
-        grid.Dock = DockStyle.Fill;
-        grid.ReadOnly = true;
-        grid.AllowUserToAddRows = false;
-        grid.AllowUserToDeleteRows = false;
-        grid.AllowUserToResizeRows = false;
-        grid.MultiSelect = false;
-        grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        grid.RowHeadersVisible = false;
-        grid.BackgroundColor = Color.White;
-        grid.BorderStyle = BorderStyle.None;
-        grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-        grid.GridColor = Color.FromArgb(226, 232, 240);
-        grid.RowTemplate.Height = 34;
-        grid.EnableHeadersVisualStyles = false;
-        grid.ColumnHeadersHeight = 40;
-        grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(241, 245, 249);
-        grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(51, 65, 85);
-        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(241, 245, 249);
-        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(51, 65, 85);
-        grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 10F);
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254);
-        grid.DefaultCellStyle.SelectionForeColor = Color.FromArgb(15, 23, 42);
-        grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(250, 250, 252);
-        grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) Duzenle(); };
-        grid.CellFormatting += Grid_CellFormatting;
+        GridStil.Sutun(gv, nameof(UyeSatiri.AdSoyad), "Ad Soyad", 180);
+        GridStil.Sutun(gv, nameof(UyeSatiri.Tip), "Tip", 80);
+        GridStil.Sutun(gv, nameof(UyeSatiri.No), "Numara", 100);
+        GridStil.Sutun(gv, nameof(UyeSatiri.Birim), "Bölüm / Birim", 160);
+        GridStil.Sutun(gv, nameof(UyeSatiri.Telefon), "Telefon", 130);
+        GridStil.Sutun(gv, nameof(UyeSatiri.Eposta), "E-posta", 190);
+        GridStil.TarihSutunu(GridStil.Sutun(gv, nameof(UyeSatiri.KayitTarihi), "Kayıt", 90));
+        GridStil.Sutun(gv, nameof(UyeSatiri.Odunc), "Ödünçte", 80, ortala: true);
 
-        SutunEkle("AdSoyad", "Ad Soyad", 22);
-        SutunEkle("Tip", "Tip", 10);
-        SutunEkle("No", "Numara", 12);
-        SutunEkle("Birim", "Bölüm / Birim", 18);
-        SutunEkle("Telefon", "Telefon", 14);
-        SutunEkle("Eposta", "E-posta", 20);
-        SutunEkle("Odunc", "Ödünçte", 9, ortala: true);
+        gv.RowCellStyle += (_, e) =>
+        {
+            if (e.Column.FieldName != nameof(UyeSatiri.Odunc)) return;
+            if (gv.GetRow(e.RowHandle) is UyeSatiri s && s.SinirDoldu)
+            {
+                e.Appearance.ForeColor = Color.FromArgb(234, 88, 12);
+                e.Appearance.FontStyleDelta = FontStyle.Bold;
+            }
+        };
+        gv.DoubleClick += (_, _) => { if (GridStil.SatiraCiftTiklandi(gc, gv)) Duzenle(); };
+        gv.ColumnFilterChanged += (_, _) => DurumuYaz();
 
         var gridKap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 0, 16, 0) };
-        gridKap.Controls.Add(grid);
+        gridKap.Controls.Add(gc);
 
         lblDurum.Dock = DockStyle.Bottom;
         lblDurum.Height = 32;
@@ -150,34 +152,6 @@ public class UyeListeForm : Form
         b.Cursor = Cursors.Hand;
     }
 
-    private void SutunEkle(string ad, string baslik, int agirlik, bool ortala = false)
-    {
-        var sutun = new DataGridViewTextBoxColumn
-        {
-            Name = ad,
-            HeaderText = baslik,
-            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
-            FillWeight = agirlik
-        };
-        if (ortala)
-        {
-            sutun.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            sutun.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        }
-        grid.Columns.Add(sutun);
-    }
-
-    /// <summary>Ödünç sınırına ulaşmış üyenin "Ödünçte" hücresini turuncu gösterir.</summary>
-    private void Grid_CellFormatting(object? sender, DataGridViewCellFormattingEventArgs e)
-    {
-        if (e.RowIndex < 0 || grid.Columns[e.ColumnIndex].Name != "Odunc") return;
-        if (grid.Rows[e.RowIndex].Tag is Kisi uye && e.Value is int sayi && sayi >= uye.MaksOduncSayisi)
-        {
-            e.CellStyle!.ForeColor = Color.FromArgb(234, 88, 12);
-            e.CellStyle.Font = new Font("Segoe UI Semibold", 10F);
-        }
-    }
-
     private void Listele()
     {
         try
@@ -193,24 +167,10 @@ public class UyeListeForm : Form
             };
 
             var oduncler = repo.AktifOduncSayilari();
-            var liste = uyeler.ToList();
-
-            grid.Rows.Clear();
-            foreach (var uye in liste)
-            {
-                var (no, birim) = uye switch
-                {
-                    Ogrenci o => (o.OgrenciNo, o.Bolum),
-                    Personel p => (p.SicilNo, p.Birim),
-                    _ => ("", "")
-                };
-                var satir = grid.Rows.Add(uye.AdSoyad, uye.UyeTipi, no, birim, uye.Telefon, uye.Eposta,
-                    oduncler.GetValueOrDefault(uye.Id));
-                grid.Rows[satir].Tag = uye;
-            }
-
-            var ogrenci = liste.Count(u => u is Ogrenci);
-            lblDurum.Text = $"{liste.Count} üye  •  {ogrenci} öğrenci  •  {liste.Count - ogrenci} personel";
+            gc.DataSource = uyeler
+                .Select(u => new UyeSatiri { Uye = u, Odunc = oduncler.GetValueOrDefault(u.Id) })
+                .ToList();
+            DurumuYaz();
         }
         catch (Exception ex)
         {
@@ -218,7 +178,15 @@ public class UyeListeForm : Form
         }
     }
 
-    private Kisi? SeciliUye() => grid.CurrentRow?.Tag as Kisi;
+    private void DurumuYaz()
+    {
+        var gorunen = Enumerable.Range(0, gv.DataRowCount)
+            .Select(i => gv.GetRow(i)).OfType<UyeSatiri>().ToList();
+        var ogrenci = gorunen.Count(s => s.Uye is Ogrenci);
+        lblDurum.Text = $"{gorunen.Count} üye  •  {ogrenci} öğrenci  •  {gorunen.Count - ogrenci} personel";
+    }
+
+    private Kisi? SeciliUye() => (gv.GetFocusedRow() as UyeSatiri)?.Uye;
 
     private void Ekle()
     {
@@ -241,7 +209,7 @@ public class UyeListeForm : Form
         var secili = SeciliUye();
         if (secili == null)
         {
-            MessageBox.Show("Lütfen düzenlenecek üyeyi seçin.", "Bilgi",
+            XtraMessageBox.Show(this, "Lütfen düzenlenecek üyeyi seçin.", "Bilgi",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
@@ -265,12 +233,12 @@ public class UyeListeForm : Form
         var secili = SeciliUye();
         if (secili == null)
         {
-            MessageBox.Show("Lütfen silinecek üyeyi seçin.", "Bilgi",
+            XtraMessageBox.Show(this, "Lütfen silinecek üyeyi seçin.", "Bilgi",
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
-        var onay = MessageBox.Show($"\"{secili.AdSoyad}\" silinsin mi?", "Silme onayı",
+        var onay = XtraMessageBox.Show(this, $"\"{secili.AdSoyad}\" silinsin mi?", "Silme onayı",
             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2);
         if (onay != DialogResult.Yes) return;
 
@@ -286,5 +254,5 @@ public class UyeListeForm : Form
     }
 
     private void Hata(Exception ex) =>
-        MessageBox.Show(this, ex.Message, "İşlem yapılamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        XtraMessageBox.Show(this, ex.Message, "İşlem yapılamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 }

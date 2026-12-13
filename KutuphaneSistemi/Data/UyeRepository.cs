@@ -4,15 +4,10 @@ using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Data;
 
-/// <summary>
-/// Uyeler tablosu için veritabanı işlemleri. Öğrenci ve personel aynı tabloda,
-/// 'Tip' sütunuyla ayrılarak tutulur (tablo başına hiyerarşi).
-/// </summary>
 public class UyeRepository
 {
     private const string TarihFormati = "yyyy-MM-dd";
 
-    /// <summary>Veritabanındaki satırın birebir karşılığı; Kisi nesnesine çevrilir.</summary>
     public class UyeSatiri
     {
         public long Id { get; set; }
@@ -43,7 +38,6 @@ public class UyeRepository
         return satir == null ? null : Donustur(satir);
     }
 
-    /// <summary>Ad, soyad, öğrenci/sicil no veya e-postaya göre arar.</summary>
     public List<Kisi> Ara(string metin)
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -56,7 +50,6 @@ public class UyeRepository
             .Select(Donustur).ToList();
     }
 
-    /// <summary>Üyenin şu an iade etmediği kitap sayısı.</summary>
     public int AktifOduncSayisi(int uyeId)
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -65,7 +58,6 @@ public class UyeRepository
             new { uyeId });
     }
 
-    /// <summary>Tüm üyelerin aktif ödünç sayıları (üye Id → sayı). Listede tek sorguyla göstermek için.</summary>
     public Dictionary<int, int> AktifOduncSayilari()
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -102,7 +94,6 @@ public class UyeRepository
             throw new InvalidOperationException("Güncellenecek üye bulunamadı.");
     }
 
-    /// <summary>Üyeyi siler. Ödünç geçmişi olan üye silinemez.</summary>
     public void Sil(int id)
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -113,8 +104,6 @@ public class UyeRepository
 
         baglanti.Execute("DELETE FROM Uyeler WHERE Id = @id", new { id });
     }
-
-    // --- Yardımcılar ---
 
     private static Kisi Donustur(UyeSatiri s)
     {

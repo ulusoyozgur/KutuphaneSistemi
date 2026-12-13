@@ -2,7 +2,6 @@ namespace KutuphaneSistemi.Models;
 
 public class Odunc
 {
-    /// <summary>Geciken her gün için kesilecek ceza (TL).</summary>
     public const decimal GunlukCeza = 2.5m;
 
     public int Id { get; set; }
@@ -14,7 +13,6 @@ public class Odunc
 
     public bool IadeEdildi => IadeTarihi.HasValue;
 
-    /// <summary>İade edildiyse iade gününe, edilmediyse bugüne göre gecikme gün sayısı.</summary>
     public int GecikmeGunu
     {
         get
@@ -29,7 +27,6 @@ public class Odunc
 
     public decimal Ceza => GecikmeGunu * GunlukCeza;
 
-    /// <summary>Üyenin tipine göre (öğrenci 15, personel 30 gün) yeni bir ödünç kaydı oluşturur.</summary>
     public static Odunc Olustur(Kitap kitap, Kisi uye)
     {
         var bugun = DateTime.Today;

@@ -3,17 +3,12 @@ using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Services;
 
-/// <summary>
-/// Ödünç verme ve iade kuralları. Formlar veritabanına doğrudan değil, bu sınıf üzerinden erişir;
-/// böylece kurallar tek bir yerde durur.
-/// </summary>
 public class OduncService
 {
     private readonly OduncRepository oduncRepo = new();
     private readonly KitapRepository kitapRepo = new();
     private readonly UyeRepository uyeRepo = new();
 
-    /// <summary>Bir üyenin ödünç durumu (arayüzde bilgi göstermek için).</summary>
     public record UyeDurumu(Kisi Uye, int ElindekiKitap, int GecikenKitap)
     {
         public bool SinirDoldu => ElindekiKitap >= Uye.MaksOduncSayisi;
@@ -23,9 +18,6 @@ public class OduncService
     public UyeDurumu DurumGetir(Kisi uye) =>
         new(uye, uyeRepo.AktifOduncSayisi(uye.Id), oduncRepo.GecikenSayisi(uye.Id));
 
-    /// <summary>
-    /// Kuralları kontrol edip kitabı üyeye ödünç verir. Kural ihlalinde açıklayıcı bir hata fırlatır.
-    /// </summary>
     public Odunc OduncVer(int kitapId, int uyeId)
     {
         var kitap = kitapRepo.Getir(kitapId)
@@ -38,7 +30,6 @@ public class OduncService
 
         var durum = DurumGetir(uye);
 
-        // Polimorfizm: sınır öğrenci için 3, personel için 5; burada tipe göre if yazılmıyor.
         if (durum.SinirDoldu)
             throw new InvalidOperationException(
                 $"{uye.AdSoyad} ({uye.UyeTipi}) aynı anda en fazla {uye.MaksOduncSayisi} kitap alabilir. " +
@@ -57,7 +48,6 @@ public class OduncService
         return odunc;
     }
 
-    /// <summary>Kitabı bugünün tarihiyle iade alır; gecikme varsa ceza hesaplanmış kaydı döndürür.</summary>
     public OduncDetay IadeAl(int oduncId)
     {
         var odunc = oduncRepo.Getir(oduncId)

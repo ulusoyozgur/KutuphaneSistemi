@@ -3,7 +3,6 @@ using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Data;
 
-/// <summary>Kitaplar tablosu için veritabanı işlemleri (CRUD).</summary>
 public class KitapRepository
 {
     public List<Kitap> TumunuGetir()
@@ -19,7 +18,6 @@ public class KitapRepository
             "SELECT * FROM Kitaplar WHERE Id = @id", new { id });
     }
 
-    /// <summary>Başlık, yazar veya türde geçen kelimeye göre arar.</summary>
     public List<Kitap> Ara(string metin)
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -30,7 +28,6 @@ public class KitapRepository
             """, new { desen = $"%{metin.Trim()}%" }).ToList();
     }
 
-    /// <summary>Yeni kitabı ekler ve oluşan Id'yi döndürür. Mevcut adet, toplam adetle başlar.</summary>
     public int Ekle(Kitap kitap)
     {
         Dogrula(kitap);
@@ -45,10 +42,6 @@ public class KitapRepository
         return kitap.Id;
     }
 
-    /// <summary>
-    /// Kitap bilgilerini günceller. Toplam adet değişirse mevcut adet de aynı farkla değişir;
-    /// ödünçteki kitap sayısının altına inilemez.
-    /// </summary>
     public void Guncelle(Kitap kitap)
     {
         Dogrula(kitap);
@@ -72,7 +65,6 @@ public class KitapRepository
             """, kitap);
     }
 
-    /// <summary>Kitabı siler. Hiç ödünç kaydı olan kitap silinemez (geçmiş kayıtlar korunur).</summary>
     public void Sil(int id)
     {
         using var baglanti = Veritabani.BaglantiAc();

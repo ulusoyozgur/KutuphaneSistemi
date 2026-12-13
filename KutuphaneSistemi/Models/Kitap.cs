@@ -11,10 +11,8 @@ public class Kitap
     public int BasimYili { get; set; }
     public string Ozet { get; set; } = "";
 
-    /// <summary>Kütüphanedeki toplam kopya sayısı.</summary>
     public int Adet { get; set; }
 
-    /// <summary>Şu an rafta, ödünç verilebilir kopya sayısı.</summary>
     public int Mevcut { get; set; }
 
     public bool OduncVerilebilir => Mevcut > 0;

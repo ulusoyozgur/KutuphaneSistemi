@@ -2,10 +2,6 @@ using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Forms;
 
-/// <summary>
-/// Kitap ekleme ve düzenleme için ortak diyalog penceresi.
-/// Yeni kitap için boş, düzenleme için mevcut kitapla açılır.
-/// </summary>
 public class KitapDuzenleForm : Form
 {
     private readonly TextBox txtBaslik = new();
@@ -26,7 +22,6 @@ public class KitapDuzenleForm : Form
         "Çocuk", "Ders Kitabı", "Diğer"
     };
 
-    /// <summary>Formdaki bilgilerle doldurulmuş kitap. Kaydet'e basılınca geçerlidir.</summary>
     public Kitap Kitap { get; }
 
     public KitapDuzenleForm(Kitap? kitap = null)
@@ -79,7 +74,6 @@ public class KitapDuzenleForm : Form
         SatirEkle(tablo, "Adet", numAdet);
         SatirEkle(tablo, "Özet", txtOzet);
 
-        // Kaydet: dolu, vurgulu birincil düğme
         btnKaydet.Text = "Kaydet";
         btnKaydet.Size = new Size(120, 38);
         btnKaydet.FlatStyle = FlatStyle.Flat;
@@ -90,7 +84,6 @@ public class KitapDuzenleForm : Form
         btnKaydet.Cursor = Cursors.Hand;
         btnKaydet.Click += BtnKaydet_Click;
 
-        // İptal: çerçeveli, sade ikincil düğme
         btnIptal.Text = "İptal";
         btnIptal.Size = new Size(100, 38);
         btnIptal.FlatStyle = FlatStyle.Flat;

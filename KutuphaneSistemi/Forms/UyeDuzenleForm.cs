@@ -2,10 +2,6 @@ using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Forms;
 
-/// <summary>
-/// Üye ekleme ve düzenleme penceresi. Üye tipi (öğrenci/personel) yalnızca yeni kayıtta seçilir;
-/// seçilen tipe göre "Öğrenci No / Bölüm" ya da "Sicil No / Birim" alanları gösterilir.
-/// </summary>
 public class UyeDuzenleForm : Form
 {
     private readonly RadioButton rdoOgrenci = new();
@@ -24,7 +20,6 @@ public class UyeDuzenleForm : Form
 
     private readonly Kisi? mevcut;
 
-    /// <summary>Kaydet'e basıldıktan sonra formdaki bilgilerle dolu üye.</summary>
     public Kisi Uye { get; private set; } = null!;
 
     public UyeDuzenleForm(Kisi? uye = null)
@@ -45,7 +40,6 @@ public class UyeDuzenleForm : Form
         Font = new Font("Segoe UI", 10F);
         BackColor = Color.White;
 
-        // Üye tipi seçimi: düğme görünümlü, birbirini dışlayan iki sekme
         var tipPanel = new FlowLayoutPanel
         {
             Dock = DockStyle.Top,
@@ -78,7 +72,6 @@ public class UyeDuzenleForm : Form
         SatirEkle(tablo, new Label { Text = "Telefon" }, txtTelefon);
         SatirEkle(tablo, new Label { Text = "E-posta" }, txtEposta);
 
-        // Ödünç kuralı bilgi kutusu: sarı zeminli, sadece bilgi verir
         lblKural.Dock = DockStyle.Top;
         lblKural.Height = 44;
         lblKural.Margin = new Padding(20);
@@ -118,7 +111,6 @@ public class UyeDuzenleForm : Form
         altPanel.Controls.Add(btnKaydet);
         altPanel.Controls.Add(btnIptal);
 
-        // Dock=Top olanlar ters sırayla eklenir: son eklenen en üstte durur
         Controls.Add(kuralKap);
         Controls.Add(tablo);
         Controls.Add(tipPanel);
@@ -163,7 +155,6 @@ public class UyeDuzenleForm : Form
             return;
         }
 
-        // Düzenlemede tip değiştirilemez (geçmiş ödünç kuralları bozulmasın)
         rdoOgrenci.Checked = mevcut is Ogrenci;
         rdoPersonel.Checked = mevcut is Personel;
         rdoOgrenci.Enabled = rdoPersonel.Enabled = false;
@@ -186,14 +177,12 @@ public class UyeDuzenleForm : Form
         TipeGoreGuncelle();
     }
 
-    /// <summary>Seçilen tipe göre etiketleri ve ödünç kuralı bilgisini günceller.</summary>
     private void TipeGoreGuncelle()
     {
         var ogrenciMi = rdoOgrenci.Checked;
         lblNo.Text = ogrenciMi ? "Öğrenci No *" : "Sicil No *";
         lblBirim.Text = ogrenciMi ? "Bölüm" : "Birim";
 
-        // Kuralları sınıfların kendisinden okur (polimorfizm): metin elle yazılmaz
         Kisi ornek = ogrenciMi ? new Ogrenci() : new Personel();
         lblKural.Text = $"ℹ  {ornek.UyeTipi}: aynı anda en fazla {ornek.MaksOduncSayisi} kitap, " +
                         $"her kitap için {ornek.OduncGunSuresi} gün süre.";

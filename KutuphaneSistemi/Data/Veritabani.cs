@@ -3,10 +3,6 @@ using Microsoft.Data.Sqlite;
 
 namespace KutuphaneSistemi.Data;
 
-/// <summary>
-/// SQLite bağlantısını yönetir ve uygulama ilk açıldığında tabloları oluşturur.
-/// Veritabanı dosyası (kutuphane.db) programın çalıştığı klasörde tutulur.
-/// </summary>
 public static class Veritabani
 {
     private static readonly string DosyaYolu =
@@ -15,7 +11,6 @@ public static class Veritabani
     private static readonly string BaglantiMetni =
         new SqliteConnectionStringBuilder { DataSource = DosyaYolu }.ToString();
 
-    /// <summary>Açık bir bağlantı döndürür. Kullanan yer 'using' ile kapatmalıdır.</summary>
     public static SqliteConnection BaglantiAc()
     {
         var baglanti = new SqliteConnection(BaglantiMetni);
@@ -28,7 +23,6 @@ public static class Veritabani
         return baglanti;
     }
 
-    /// <summary>Tablolar yoksa oluşturur. Program başlarken bir kez çağrılır.</summary>
     public static void Hazirla()
     {
         using var baglanti = BaglantiAc();

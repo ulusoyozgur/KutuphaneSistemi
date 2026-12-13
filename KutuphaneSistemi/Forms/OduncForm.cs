@@ -1,13 +1,14 @@
 using System.Globalization;
+using DevExpress.XtraEditors;
+using ComboBox = System.Windows.Forms.ComboBox;
+using DevExpress.XtraGrid;
+using DevExpress.XtraGrid.Views.Grid;
 using KutuphaneSistemi.Data;
 using KutuphaneSistemi.Models;
 using KutuphaneSistemi.Services;
 
 namespace KutuphaneSistemi.Forms;
 
-/// <summary>
-/// Ödünç verme ve iade ekranı. Üstte yeni ödünç verme alanı, altta süzülebilir ödünç listesi bulunur.
-/// </summary>
 public class OduncForm : Form
 {
     private static readonly CultureInfo Tr = new("tr-TR");
@@ -17,23 +18,24 @@ public class OduncForm : Form
     private readonly KitapRepository kitapRepo = new();
     private readonly UyeRepository uyeRepo = new();
 
-    // Ödünç verme alanı
     private readonly ComboBox cmbUye = new();
     private readonly ComboBox cmbKitap = new();
     private readonly Button btnOduncVer = new();
     private readonly Label lblUyeBilgi = new();
 
-    // Liste alanı
     private readonly RadioButton rdoOdunctekiler = new();
     private readonly RadioButton rdoGecikenler = new();
     private readonly RadioButton rdoTumu = new();
     private readonly TextBox txtArama = new();
     private readonly Button btnIade = new();
-    private readonly DataGridView grid = new();
+    private readonly Button btnExcel = new();
+    private readonly GridControl gc;
+    private readonly GridView gv;
     private readonly Label lblDurum = new();
 
     public OduncForm()
     {
+        (gc, gv) = GridStil.Olustur();
         ArayuzuKur();
         Load += (_, _) =>
         {
@@ -42,18 +44,14 @@ public class OduncForm : Form
         };
     }
 
-    // ---------------------------------------------------------------- Arayüz
-
     private void ArayuzuKur()
     {
         Text = "Ödünç Verme ve İade";
         ClientSize = new Size(1100, 680);
         MinimumSize = new Size(960, 520);
-        StartPosition = FormStartPosition.CenterParent;
         Font = new Font("Segoe UI", 10F);
         BackColor = Color.FromArgb(248, 250, 252);
 
-        // --- Üst kart: yeni ödünç ---
         var kart = new Panel { Dock = DockStyle.Top, Height = 118, BackColor = Color.White };
 
         var lblBaslik = new Label
@@ -82,7 +80,6 @@ public class OduncForm : Form
             if (e.ListItem is Kitap k) e.Value = $"{k.Baslik} — {k.Yazar}  (rafta {k.Mevcut})";
         };
 
-        // Ödünç Ver: çivit mavisi dolu düğme
         btnOduncVer.Text = "Ödünç Ver  →";
         btnOduncVer.Location = new Point(778, 57);
         btnOduncVer.Size = new Size(150, 36);
@@ -101,7 +98,6 @@ public class OduncForm : Form
 
         kart.Controls.AddRange(new Control[] { lblBaslik, lblUye, cmbUye, lblKitap, cmbKitap, btnOduncVer, lblUyeBilgi });
 
-        // --- Süzgeç çubuğu: sekmeler solda, arama ve iade sağda ---
         var cubuk = new Panel { Dock = DockStyle.Top, Height = 60, Padding = new Padding(16, 12, 16, 8) };
 
         var sekmeler = new FlowLayoutPanel { Dock = DockStyle.Left, AutoSize = true, WrapContents = false };
@@ -117,7 +113,6 @@ public class OduncForm : Form
         txtArama.Margin = new Padding(0, 5, 8, 0);
         txtArama.TextChanged += (_, _) => Listele();
 
-        // İade Al: kehribar renkli dolu düğme
         btnIade.Text = "↩  İade Al";
         btnIade.Size = new Size(130, 36);
         btnIade.FlatStyle = FlatStyle.Flat;
@@ -128,17 +123,20 @@ public class OduncForm : Form
         btnIade.Cursor = Cursors.Hand;
         btnIade.Click += (_, _) => IadeAl();
 
+        GridStil.ExcelDugmesi(btnExcel);
+        btnExcel.Click += (_, _) => GridStil.ExceleAktar(this, gc, "odunc_kayitlari");
+
         var sag = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false };
         sag.Controls.Add(txtArama);
+        sag.Controls.Add(btnExcel);
         sag.Controls.Add(btnIade);
 
         cubuk.Controls.Add(sekmeler);
         cubuk.Controls.Add(sag);
 
-        // --- Tablo ---
         TabloyuHazirla();
         var gridKap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(16, 0, 16, 0) };
-        gridKap.Controls.Add(grid);
+        gridKap.Controls.Add(gc);
 
         lblDurum.Dock = DockStyle.Bottom;
         lblDurum.Height = 32;
@@ -161,7 +159,6 @@ public class OduncForm : Form
         Font = new Font("Segoe UI", 9F)
     };
 
-    /// <summary>Yazdıkça süzülen açılır liste.</summary>
     private static void AramaliListe(ComboBox c)
     {
         c.DropDownStyle = ComboBoxStyle.DropDown;
@@ -170,7 +167,6 @@ public class OduncForm : Form
         c.MaxDropDownItems = 12;
     }
 
-    /// <summary>Alt çizgili sekme görünümlü seçim düğmesi.</summary>
     private void Sekme(RadioButton r, string metin)
     {
         r.Text = metin;
@@ -190,68 +186,62 @@ public class OduncForm : Form
         {
             r.ForeColor = r.Checked ? Color.FromArgb(67, 56, 202) : Color.FromArgb(71, 85, 105);
             r.Font = new Font("Segoe UI", 10F, r.Checked ? FontStyle.Bold : FontStyle.Regular);
-            // Form ekranda oluşmadan (tablo sütunları eklenmeden) listeleme yapılmaz; ilk liste Load içinde gelir
             if (r.Checked && IsHandleCreated) Listele();
         };
     }
 
     private void TabloyuHazirla()
     {
-        grid.Dock = DockStyle.Fill;
-        grid.ReadOnly = true;
-        grid.AllowUserToAddRows = false;
-        grid.AllowUserToDeleteRows = false;
-        grid.AllowUserToResizeRows = false;
-        grid.MultiSelect = false;
-        grid.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-        grid.RowHeadersVisible = false;
-        grid.BackgroundColor = Color.White;
-        grid.BorderStyle = BorderStyle.None;
-        grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-        grid.GridColor = Color.FromArgb(226, 232, 240);
-        grid.RowTemplate.Height = 34;
-        grid.EnableHeadersVisualStyles = false;
-        grid.ColumnHeadersHeight = 40;
-        grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(241, 245, 249);
-        grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.FromArgb(51, 65, 85);
-        grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(241, 245, 249);
-        grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = Color.FromArgb(51, 65, 85);
-        grid.ColumnHeadersDefaultCellStyle.Font = new Font("Segoe UI Semibold", 10F);
-        grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(219, 234, 254);
-        grid.DefaultCellStyle.SelectionForeColor = Color.FromArgb(15, 23, 42);
-        grid.CellDoubleClick += (_, e) => { if (e.RowIndex >= 0) IadeAl(); };
+        GridStil.Sutun(gv, nameof(OduncDetay.KitapBaslik), "Kitap", 220);
+        GridStil.Sutun(gv, nameof(OduncDetay.UyeAdSoyad), "Üye", 150);
+        GridStil.Sutun(gv, nameof(OduncDetay.UyeTipi), "Tip", 80);
+        GridStil.TarihSutunu(GridStil.Sutun(gv, nameof(OduncDetay.AlisTarihi), "Alış", 90));
+        GridStil.TarihSutunu(GridStil.Sutun(gv, nameof(OduncDetay.SonTeslimTarihi), "Son teslim", 90));
+        GridStil.TarihSutunu(GridStil.Sutun(gv, nameof(OduncDetay.IadeTarihi), "İade", 90));
+        GridStil.Sutun(gv, nameof(OduncDetay.DurumMetni), "Durum", 130);
+        var ceza = GridStil.Sutun(gv, nameof(OduncDetay.Ceza), "Ceza", 80, ortala: true);
 
-        Sutun("Kitap", "Kitap", 24);
-        Sutun("Uye", "Üye", 16);
-        Sutun("Tip", "Tip", 8);
-        Sutun("Alis", "Alış", 9, ortala: true);
-        Sutun("SonTeslim", "Son teslim", 9, ortala: true);
-        Sutun("Iade", "İade", 9, ortala: true);
-        Sutun("Durum", "Durum", 13);
-        Sutun("Ceza", "Ceza", 8, ortala: true);
-    }
-
-    private void Sutun(string ad, string baslik, int agirlik, bool ortala = false)
-    {
-        var s = new DataGridViewTextBoxColumn
+        gv.CustomColumnDisplayText += (_, e) =>
         {
-            Name = ad,
-            HeaderText = baslik,
-            AutoSizeMode = DataGridViewAutoSizeColumnMode.Fill,
-            FillWeight = agirlik
+            if (e.ListSourceRowIndex < 0) return;
+            if (e.Column == ceza && e.Value is decimal tutar)
+                e.DisplayText = tutar > 0 ? tutar.ToString("C", Tr) : "—";
+            if (e.Column.FieldName == nameof(OduncDetay.IadeTarihi) && e.Value == null)
+                e.DisplayText = "—";
         };
-        if (ortala)
+
+        gv.RowStyle += (_, e) =>
         {
-            s.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            s.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-        }
-        grid.Columns.Add(s);
+            if (gv.GetRow(e.RowHandle) is not OduncDetay o) return;
+            if (o.IadeEdildi)
+            {
+                e.Appearance.ForeColor = Color.FromArgb(148, 163, 184);
+                e.HighPriority = true;
+            }
+            else if (o.Gecikti)
+            {
+                e.Appearance.BackColor = Color.FromArgb(254, 242, 242);
+                e.HighPriority = true;
+            }
+        };
+
+        gv.RowCellStyle += (_, e) =>
+        {
+            if (gv.GetRow(e.RowHandle) is not OduncDetay o) return;
+            if (e.Column.FieldName == nameof(OduncDetay.DurumMetni))
+            {
+                e.Appearance.ForeColor = o.IadeEdildi
+                    ? (o.Gecikti ? Color.FromArgb(234, 88, 12) : Color.FromArgb(148, 163, 184))
+                    : (o.Gecikti ? Color.FromArgb(220, 38, 38) : Color.FromArgb(22, 163, 74));
+                if (o.Gecikti && !o.IadeEdildi) e.Appearance.FontStyleDelta = FontStyle.Bold;
+            }
+            if (e.Column == ceza && o.Gecikti && !o.IadeEdildi)
+                e.Appearance.ForeColor = Color.FromArgb(220, 38, 38);
+        };
+
+        gv.DoubleClick += (_, _) => { if (GridStil.SatiraCiftTiklandi(gc, gv)) IadeAl(); };
     }
 
-    // ---------------------------------------------------------------- Veriler
-
-    /// <summary>Üye ve kitap listelerini yeniler; önceki seçimi korumaya çalışır.</summary>
     private void SecimleriYukle()
     {
         try
@@ -319,26 +309,8 @@ public class OduncForm : Form
         try
         {
             var kayitlar = oduncRepo.Listele(SeciliFiltre(), txtArama.Text);
+            gc.DataSource = kayitlar;
 
-            grid.Rows.Clear();
-            foreach (var o in kayitlar)
-            {
-                var i = grid.Rows.Add(
-                    o.KitapBaslik,
-                    o.UyeAdSoyad,
-                    o.UyeTipi,
-                    o.AlisTarihi.ToString("dd.MM.yyyy", Tr),
-                    o.SonTeslimTarihi.ToString("dd.MM.yyyy", Tr),
-                    o.IadeTarihi?.ToString("dd.MM.yyyy", Tr) ?? "—",
-                    o.DurumMetni,
-                    o.Ceza > 0 ? o.Ceza.ToString("C", Tr) : "—");
-
-                var satir = grid.Rows[i];
-                satir.Tag = o;
-                SatiriBoya(satir, o);
-            }
-
-            // Durum çubuğu her zaman tüm aktif kayıtlara göre hesaplanır (süzgeçten bağımsız)
             var aktifler = oduncRepo.Listele(OduncRepository.Filtre.Odunctekiler);
             var gecikenler = aktifler.Where(o => o.Gecikti).ToList();
             lblDurum.Text = $"Listede {kayitlar.Count} kayıt  •  ödünçte {aktifler.Count} kitap  •  " +
@@ -349,29 +321,6 @@ public class OduncForm : Form
             Hata(ex);
         }
     }
-
-    private static void SatiriBoya(DataGridViewRow satir, OduncDetay o)
-    {
-        var durum = satir.Cells["Durum"].Style;
-        if (o.IadeEdildi)
-        {
-            satir.DefaultCellStyle.ForeColor = Color.FromArgb(148, 163, 184);
-            if (o.Gecikti) durum.ForeColor = Color.FromArgb(234, 88, 12);
-        }
-        else if (o.Gecikti)
-        {
-            satir.DefaultCellStyle.BackColor = Color.FromArgb(254, 242, 242);
-            durum.ForeColor = Color.FromArgb(220, 38, 38);
-            durum.Font = new Font("Segoe UI Semibold", 10F);
-            satir.Cells["Ceza"].Style.ForeColor = Color.FromArgb(220, 38, 38);
-        }
-        else
-        {
-            durum.ForeColor = Color.FromArgb(22, 163, 74);
-        }
-    }
-
-    // ---------------------------------------------------------------- İşlemler
 
     private void OduncVer()
     {
@@ -391,7 +340,7 @@ public class OduncForm : Form
         try
         {
             var odunc = servis.OduncVer(kitap.Id, uye.Id);
-            MessageBox.Show(this,
+            XtraMessageBox.Show(this,
                 $"\"{kitap.Baslik}\" → {uye.AdSoyad}\n\nSon teslim tarihi: {odunc.SonTeslimTarihi.ToString("dd MMMM yyyy, dddd", Tr)}",
                 "Ödünç verildi", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
@@ -407,7 +356,7 @@ public class OduncForm : Form
 
     private void IadeAl()
     {
-        if (grid.CurrentRow?.Tag is not OduncDetay secili)
+        if (gv.GetFocusedRow() is not OduncDetay secili)
         {
             Bilgi("Lütfen listeden iade edilecek kaydı seçin.");
             return;
@@ -418,13 +367,12 @@ public class OduncForm : Form
             return;
         }
 
-        // Ceza, bugün iade edilirse oluşacak tutara göre önceden gösterilir
         var mesaj = $"\"{secili.KitapBaslik}\" kitabı {secili.UyeAdSoyad} kişisinden iade alınsın mı?";
         if (secili.Gecikti)
             mesaj += $"\n\n⚠ {secili.GecikmeGunu} gün gecikme var. Ceza: {secili.Ceza.ToString("C", Tr)} " +
                      $"(günlük {Odunc.GunlukCeza.ToString("C", Tr)})";
 
-        var onay = MessageBox.Show(this, mesaj, "İade onayı", MessageBoxButtons.YesNo,
+        var onay = XtraMessageBox.Show(this, mesaj, "İade onayı", MessageBoxButtons.YesNo,
             secili.Gecikti ? MessageBoxIcon.Warning : MessageBoxIcon.Question);
         if (onay != DialogResult.Yes) return;
 
@@ -441,8 +389,8 @@ public class OduncForm : Form
     }
 
     private void Bilgi(string mesaj) =>
-        MessageBox.Show(this, mesaj, "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        XtraMessageBox.Show(this, mesaj, "Bilgi", MessageBoxButtons.OK, MessageBoxIcon.Information);
 
     private void Hata(Exception ex) =>
-        MessageBox.Show(this, ex.Message, "İşlem yapılamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        XtraMessageBox.Show(this, ex.Message, "İşlem yapılamadı", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 }

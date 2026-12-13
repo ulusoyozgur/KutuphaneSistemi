@@ -11,9 +11,10 @@ internal static class Program
     {
         ApplicationConfiguration.Initialize();
 
-        // DevExpress görünümü: Windows 11 tarzı WXI teması ve uygulama geneli yazı tipi
         WindowsFormsSettings.DefaultFont = new Font("Segoe UI", 10F);
         UserLookAndFeel.Default.SetSkinStyle(SkinStyle.WXI);
+        DevExpress.XtraEditors.Controls.Localizer.Active = new TurkceEditorMetinleri();
+        DevExpress.XtraGrid.Localization.GridLocalizer.Active = new TurkceGridMetinleri();
 
         try
         {

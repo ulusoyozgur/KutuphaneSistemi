@@ -4,14 +4,12 @@ using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Data;
 
-/// <summary>Ödünç kayıtları için veritabanı işlemleri.</summary>
 public class OduncRepository
 {
     private const string TarihFormati = "yyyy-MM-dd";
 
     public enum Filtre { Odunctekiler, Gecikenler, Tumu }
 
-    /// <summary>Veritabanındaki satırın karşılığı; tarihler metin olarak gelir.</summary>
     public class OduncSatiri
     {
         public long Id { get; set; }
@@ -63,7 +61,6 @@ public class OduncRepository
         return satir == null ? null : Donustur(satir);
     }
 
-    /// <summary>Üyenin teslim tarihi geçmiş ve henüz iade etmediği kitap sayısı.</summary>
     public int GecikenSayisi(int uyeId)
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -73,7 +70,6 @@ public class OduncRepository
             """, new { uyeId, bugun = Metin(DateTime.Today) });
     }
 
-    /// <summary>Üye bu kitabı şu an elinde tutuyor mu?</summary>
     public bool ElindeMi(int kitapId, int uyeId)
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -83,10 +79,6 @@ public class OduncRepository
             """, new { kitapId, uyeId }) > 0;
     }
 
-    /// <summary>
-    /// Ödünç kaydını ekler ve kitabın raftaki sayısını bir azaltır.
-    /// İkisi tek bir transaction içinde yapılır: biri başarısız olursa ikisi de geri alınır.
-    /// </summary>
     public int Ekle(Odunc odunc)
     {
         using var baglanti = Veritabani.BaglantiAc();
@@ -114,7 +106,6 @@ public class OduncRepository
         return odunc.Id;
     }
 
-    /// <summary>İade tarihini yazar ve kitabı rafa geri koyar (tek transaction).</summary>
     public void IadeEt(Odunc odunc)
     {
         if (odunc.IadeTarihi == null)
@@ -134,8 +125,6 @@ public class OduncRepository
 
         tx.Commit();
     }
-
-    // --- Yardımcılar ---
 
     private static string Metin(DateTime tarih) => tarih.ToString(TarihFormati, CultureInfo.InvariantCulture);
 
