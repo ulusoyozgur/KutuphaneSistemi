@@ -26,7 +26,11 @@ public partial class AnaForm : RibbonForm
     {
         InitializeComponent();
         ArayuzuKur();
-        Load += (_, _) => DurumuGuncelle();
+        Load += (_, _) =>
+        {
+            SekmeAc<DashboardForm>();
+            DurumuGuncelle();
+        };
     }
 
     private void ArayuzuKur()
@@ -40,6 +44,10 @@ public partial class AnaForm : RibbonForm
         ribbon.RibbonStyle = RibbonControlStyle.Office2019;
 
         var sayfa = new RibbonPage("Ana Sayfa");
+
+        var grpGenel = new RibbonPageGroup("Genel") { AllowTextClipping = false };
+        grpGenel.ItemLinks.Add(BuyukDugme("Özet", "svgimages/business%20objects/bo_dashboard.svg",
+            "Grafikler, gecikmiş ödünçler ve genel durum", () => SekmeAc<DashboardForm>()));
 
         var grpKayitlar = new RibbonPageGroup("Kayıtlar") { AllowTextClipping = false };
         grpKayitlar.ItemLinks.Add(BuyukDugme("Kitaplar", "svgimages/icon%20builder/actions_book.svg",
@@ -58,7 +66,7 @@ public partial class AnaForm : RibbonForm
         ribbon.Items.Add(tema);
         grpGorunum.ItemLinks.Add(tema);
 
-        sayfa.Groups.AddRange(new[] { grpKayitlar, grpIslemler, grpGorunum });
+        sayfa.Groups.AddRange(new[] { grpGenel, grpKayitlar, grpIslemler, grpGorunum });
         ribbon.Pages.Add(sayfa);
 
         durumCubugu.Ribbon = ribbon;
