@@ -220,11 +220,11 @@ public class DashboardForm : Form
     private static void AlanGrafik(ChartControl c, List<IstatistikRepository.Dagilim> veri, Color renk)
     {
         c.Series.Clear();
-        var seri = new Series("Aylık", ViewType.SplineArea) { ArgumentScaleType = ScaleType.Qualitative };
+        var seri = new Series("Aylık", ViewType.Area) { ArgumentScaleType = ScaleType.Qualitative };
         foreach (var d in veri) seri.Points.Add(new SeriesPoint(d.Etiket, d.Sayi));
         seri.LabelsVisibility = DefaultBoolean.True;
         seri.Label.TextPattern = "{V}";
-        var gorunum = (SplineAreaSeriesView)seri.View;
+        var gorunum = (AreaSeriesView)seri.View;
         gorunum.Color = Color.FromArgb(90, renk);
         gorunum.Border.Color = renk;
         gorunum.Border.Thickness = 2;

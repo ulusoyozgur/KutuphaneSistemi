@@ -70,6 +70,22 @@ public class OduncRepository
             """, new { uyeId, bugun = Metin(DateTime.Today) });
     }
 
+    public Dictionary<int, int> KitapOduncSayilari()
+    {
+        using var baglanti = Veritabani.BaglantiAc();
+        return baglanti.Query<(long KitapId, long Sayi)>(
+            "SELECT KitapId, COUNT(*) FROM Oduncler GROUP BY KitapId")
+            .ToDictionary(x => (int)x.KitapId, x => (int)x.Sayi);
+    }
+
+    public List<int> UyeninKitaplari(int uyeId)
+    {
+        using var baglanti = Veritabani.BaglantiAc();
+        return baglanti.Query<long>(
+            "SELECT DISTINCT KitapId FROM Oduncler WHERE UyeId = @uyeId", new { uyeId })
+            .Select(x => (int)x).ToList();
+    }
+
     public bool ElindeMi(int kitapId, int uyeId)
     {
         using var baglanti = Veritabani.BaglantiAc();

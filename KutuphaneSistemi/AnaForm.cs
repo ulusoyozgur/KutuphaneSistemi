@@ -59,6 +59,10 @@ public partial class AnaForm : RibbonForm
         grpIslemler.ItemLinks.Add(BuyukDugme("Ödünç / İade", "svgimages/business%20objects/bo_transition.svg",
             "Kitap ödünç ver, iade al, gecikmeleri izle", () => SekmeAc<OduncForm>()));
 
+        var grpAi = new RibbonPageGroup("Yapay Zekâ") { AllowTextClipping = false };
+        grpAi.ItemLinks.Add(BuyukDugme("Akıllı Asistan", "svgimages/icon%20builder/business_idea.svg",
+            "Doğal dille kitap ara, üyelere kişisel kitap önerisi al", () => SekmeAc<AiAsistanForm>()));
+
         var grpGorunum = new RibbonPageGroup("Görünüm") { AllowTextClipping = false };
         grpGorunum.ItemLinks.Add(BuyukDugme("Yenile", "svgimages/icon%20builder/actions_refresh.svg",
             "Durum çubuğundaki sayıları yenile", DurumuGuncelle));
@@ -66,7 +70,7 @@ public partial class AnaForm : RibbonForm
         ribbon.Items.Add(tema);
         grpGorunum.ItemLinks.Add(tema);
 
-        sayfa.Groups.AddRange(new[] { grpGenel, grpKayitlar, grpIslemler, grpGorunum });
+        sayfa.Groups.AddRange(new[] { grpGenel, grpKayitlar, grpIslemler, grpAi, grpGorunum });
         ribbon.Pages.Add(sayfa);
 
         durumCubugu.Ribbon = ribbon;

@@ -10,3 +10,4 @@ obj/
 # Veritabanı ve gizli ayarlar
 *.db
 appsettings.Local.json
+ai_ayarlari.json
