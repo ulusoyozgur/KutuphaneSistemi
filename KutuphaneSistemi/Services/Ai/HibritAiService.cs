@@ -1,3 +1,4 @@
+using System.IO;
 using KutuphaneSistemi.Models;
 
 namespace KutuphaneSistemi.Services.Ai;
@@ -38,7 +39,15 @@ public class HibritAiService : IAiService
         catch (Exception ex)
         {
             SonKullanilan = yedek;
-            SonHata = ex.Message;
+            SonHata = ex.InnerException == null ? ex.Message : $"{ex.Message} ({ex.InnerException.Message})";
+            try
+            {
+                File.AppendAllText(Path.Combine(AppContext.BaseDirectory, "ai_hata.log"),
+                    $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {ex.GetType().Name}: {SonHata}{Environment.NewLine}");
+            }
+            catch (IOException)
+            {
+            }
             return await islem(yedek);
         }
     }

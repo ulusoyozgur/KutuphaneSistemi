@@ -1,4 +1,5 @@
 using System.Net.Http;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using KutuphaneSistemi.Models;
@@ -7,7 +8,25 @@ namespace KutuphaneSistemi.Services.Ai;
 
 public class GeminiAiService : IAiService
 {
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(25) };
+    private static readonly HttpClient Http = new(new SocketsHttpHandler
+    {
+        ConnectTimeout = TimeSpan.FromSeconds(10),
+        ConnectCallback = async (baglam, iptal) =>
+        {
+            var soket = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+            try
+            {
+                await soket.ConnectAsync(baglam.DnsEndPoint, iptal);
+                return new NetworkStream(soket, ownsSocket: true);
+            }
+            catch
+            {
+                soket.Dispose();
+                throw;
+            }
+        }
+    })
+    { Timeout = TimeSpan.FromSeconds(20) };
 
     private readonly string apiAnahtari;
     private readonly string modelAdi;
@@ -54,6 +73,19 @@ public class GeminiAiService : IAiService
         return await SorAsync(istem, adaylar);
     }
 
+    private static string HataMesaji(string metin)
+    {
+        try
+        {
+            using var belge = JsonDocument.Parse(metin);
+            return belge.RootElement.GetProperty("error").GetProperty("message").GetString() ?? metin;
+        }
+        catch (Exception)
+        {
+            return metin.Length > 300 ? metin[..300] : metin;
+        }
+    }
+
     private static string KatalogJson(IEnumerable<Kitap> kitaplar) =>
         JsonSerializer.Serialize(kitaplar.Select(k => new
         {
@@ -73,6 +105,7 @@ public class GeminiAiService : IAiService
             generationConfig = new
             {
                 temperature = 0.2,
+                thinkingConfig = new { thinkingLevel = "low" },
                 responseMimeType = "application/json",
                 responseSchema = new
                 {
@@ -100,7 +133,7 @@ public class GeminiAiService : IAiService
         using var yanit = await Http.SendAsync(istek);
         var metin = await yanit.Content.ReadAsStringAsync();
         if (!yanit.IsSuccessStatusCode)
-            throw new InvalidOperationException($"Gemini isteği başarısız ({(int)yanit.StatusCode}).");
+            throw new InvalidOperationException($"Gemini isteği başarısız ({(int)yanit.StatusCode}): {HataMesaji(metin)}");
 
         using var belge = JsonDocument.Parse(metin);
         var cevap = belge.RootElement

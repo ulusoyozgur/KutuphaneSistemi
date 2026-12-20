@@ -14,6 +14,8 @@ public class AiAsistanForm : Form
     private readonly OduncRepository oduncRepo = new();
 
     private readonly Label lblMotor = new();
+    private double? sonSure;
+    private readonly ToolTip ipucu = new() { AutoPopDelay = 20000 };
     private readonly TextBox txtSorgu = new();
     private readonly Button btnAra = new();
     private readonly FlowLayoutPanel aramaSonuclari = new();
@@ -59,6 +61,8 @@ public class AiAsistanForm : Form
         lblMotor.Padding = new Padding(12, 6, 12, 6);
         lblMotor.Margin = new Padding(0, 6, 0, 0);
         lblMotor.Font = new Font("Segoe UI Semibold", 9.5F);
+        lblMotor.Cursor = Cursors.Hand;
+        lblMotor.Click += (_, _) => MotorDetayiGoster();
         baslik.Controls.Add(lblMotor);
 
         var izgara = new TableLayoutPanel
@@ -254,15 +258,29 @@ public class AiAsistanForm : Form
             : $"Okudukları ({okudugu.Count}): {string.Join(", ", okudugu.Take(4).Select(k => k.Baslik))}{(okudugu.Count > 4 ? "…" : "")}";
     }
 
+    private void MotorDetayiGoster()
+    {
+        var hata = (servis as HibritAiService)?.SonHata;
+        var metin = hata == null
+            ? $"Kullanılan model: {servis.Ad}"
+            : $"Gemini'ye ulaşılamadı, sonuçlar yerel modelle üretildi.\n\nAyrıntı: {hata}";
+        XtraMessageBox.Show(this, metin, "Yapay zekâ motoru", MessageBoxButtons.OK,
+            hata == null ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+    }
+
     private void MotoruGoster()
     {
         var cevrimici = servis.Ad.StartsWith("Gemini");
-        lblMotor.Text = cevrimici ? $"⚡ {servis.Ad}" : $"🧠 {servis.Ad}";
+        var sure = sonSure is double s ? $" • {s:0.0} sn" : "";
+        lblMotor.Text = cevrimici ? $"⚡ {servis.Ad}{sure}" : $"🧠 {servis.Ad}{sure}";
         lblMotor.BackColor = cevrimici ? Color.FromArgb(220, 252, 231) : Color.FromArgb(224, 231, 255);
         lblMotor.ForeColor = cevrimici ? Color.FromArgb(21, 128, 61) : Color.FromArgb(67, 56, 202);
 
+        ipucu.SetToolTip(lblMotor, cevrimici ? "Sonuçlar Google Gemini modeliyle üretiliyor." : "Sonuçlar bilgisayardaki yerel modelle üretiliyor.");
+
         if (servis is HibritAiService h && h.SonHata != null)
         {
+            ipucu.SetToolTip(lblMotor, h.SonHata);
             lblMotor.Text = $"🧠 {servis.Ad} • Gemini'ye ulaşılamadı";
             lblMotor.BackColor = Color.FromArgb(254, 243, 199);
             lblMotor.ForeColor = Color.FromArgb(146, 64, 14);
@@ -303,9 +321,11 @@ public class AiAsistanForm : Form
         dugme.Enabled = false;
         dugme.Text = "Düşünüyor...";
         UseWaitCursor = true;
+        var sayac = System.Diagnostics.Stopwatch.StartNew();
         try
         {
             var sonuclar = await islem();
+            sonSure = sayac.Elapsed.TotalSeconds;
             SonuclariGoster(alan, sonuclar);
         }
         catch (Exception ex)
