@@ -2,6 +2,7 @@ using DevExpress.Images;
 using DevExpress.Utils.Svg;
 using DevExpress.XtraBars;
 using DevExpress.XtraBars.Ribbon;
+using DevExpress.XtraEditors;
 using DevExpress.XtraTab;
 using DevExpress.XtraTabbedMdi;
 using KutuphaneSistemi.Data;
@@ -70,7 +71,11 @@ public partial class AnaForm : RibbonForm
         ribbon.Items.Add(tema);
         grpGorunum.ItemLinks.Add(tema);
 
-        sayfa.Groups.AddRange(new[] { grpGenel, grpKayitlar, grpIslemler, grpAi, grpGorunum });
+        var grpVeri = new RibbonPageGroup("Veri") { AllowTextClipping = false };
+        grpVeri.ItemLinks.Add(BuyukDugme("Örnek Veri", "svgimages/icon%20builder/actions_database.svg",
+            "50 kitap, 10 üye ve ödünç geçmişinden oluşan örnek veriyi yükler", OrnekVeriYukle));
+
+        sayfa.Groups.AddRange(new[] { grpGenel, grpKayitlar, grpIslemler, grpAi, grpVeri, grpGorunum });
         ribbon.Pages.Add(sayfa);
 
         durumCubugu.Ribbon = ribbon;
@@ -118,6 +123,28 @@ public partial class AnaForm : RibbonForm
         var form = new T { MdiParent = this };
         form.FormClosed += (_, _) => DurumuGuncelle();
         form.Show();
+    }
+
+    private void OrnekVeriYukle()
+    {
+        var onay = XtraMessageBox.Show(this,
+            "Mevcut tüm kitap, üye ve ödünç kayıtları silinecek; yerine 50 kitap, 10 üye ve son altı ayın ödünç geçmişi yüklenecek.\n\nDevam edilsin mi?",
+            "Örnek veri", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+        if (onay != DialogResult.Yes) return;
+
+        try
+        {
+            var sonuc = OrnekVeri.Yukle();
+            foreach (var form in MdiChildren) form.Close();
+            SekmeAc<DashboardForm>();
+            DurumuGuncelle();
+            XtraMessageBox.Show(this, $"{sonuc.Kitap} kitap, {sonuc.Uye} üye ve {sonuc.Odunc} ödünç kaydı yüklendi.",
+                "Örnek veri", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (Exception ex)
+        {
+            XtraMessageBox.Show(this, ex.Message, "Örnek veri yüklenemedi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
     }
 
     private void DurumuGuncelle()
