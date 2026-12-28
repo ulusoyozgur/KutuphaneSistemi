@@ -151,6 +151,8 @@ public class DashboardForm : Form
         ceza.DisplayFormat.FormatString = "C";
         ceza.DisplayFormat.Format = Tr;
         gvGeciken.Appearance.Row.ForeColor = Color.FromArgb(185, 28, 28);
+        gvGeciken.OptionsSelection.EnableAppearanceFocusedRow = false;
+        gvGeciken.OptionsView.EnableAppearanceEvenRow = false;
         gvGeciken.CustomDrawEmptyForeground += (_, e) =>
         {
             e.DefaultDraw();
@@ -191,11 +193,19 @@ public class DashboardForm : Form
         c.Series.Clear();
         if (veri.Count == 0) return;
 
+        var toplam = veri.Sum(d => d.Sayi);
+        var dilimler = veri
+            .GroupBy(d => d.Sayi * 20 < toplam ? "Diğer" : d.Etiket)
+            .Select(g => (Etiket: g.Key, Sayi: g.Sum(d => d.Sayi)))
+            .OrderBy(d => d.Etiket == "Diğer")
+            .ThenByDescending(d => d.Sayi);
+
         var seri = new Series("Türler", ViewType.Doughnut) { ArgumentScaleType = ScaleType.Qualitative };
-        foreach (var d in veri) seri.Points.Add(new SeriesPoint(d.Etiket, d.Sayi));
+        foreach (var d in dilimler) seri.Points.Add(new SeriesPoint(d.Etiket, d.Sayi));
         seri.Label.TextPattern = "{A}: {V}";
         ((DoughnutSeriesView)seri.View).HoleRadiusPercent = 55;
         ((PieSeriesLabel)seri.Label).Position = PieSeriesLabelPosition.TwoColumns;
+        seri.Label.ResolveOverlappingMode = ResolveOverlappingMode.Default;
         c.Series.Add(seri);
         c.Legend.Visibility = DefaultBoolean.False;
     }

@@ -50,6 +50,7 @@ public class KitapListeForm : Form
         btnDuzenle.Click += (_, _) => Duzenle();
 
         DuzenleDugme(btnSil, "Sil", Color.Transparent, Color.FromArgb(220, 38, 38), dolu: false);
+        btnSil.BackColor = Color.FromArgb(254, 242, 242);
         btnSil.FlatAppearance.BorderSize = 0;
         btnSil.FlatAppearance.MouseOverBackColor = Color.FromArgb(254, 226, 226);
         btnSil.Click += (_, _) => Sil();

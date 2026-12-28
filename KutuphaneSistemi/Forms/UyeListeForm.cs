@@ -86,7 +86,7 @@ public class UyeListeForm : Form
         btnDuzenle.Click += (_, _) => Duzenle();
 
         DugmeHazirla(btnSil, "Sil", 80);
-        btnSil.BackColor = Color.FromArgb(248, 250, 252);
+        btnSil.BackColor = Color.FromArgb(254, 242, 242);
         btnSil.ForeColor = Color.FromArgb(220, 38, 38);
         btnSil.FlatAppearance.BorderSize = 0;
         btnSil.FlatAppearance.MouseOverBackColor = Color.FromArgb(254, 226, 226);

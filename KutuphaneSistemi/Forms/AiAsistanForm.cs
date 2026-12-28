@@ -208,6 +208,9 @@ public class AiAsistanForm : Form
         return kart;
     }
 
+    private static int KartGenisligi(FlowLayoutPanel alan) =>
+        Math.Max(100, alan.Width - SystemInformation.VerticalScrollBarWidth - 10);
+
     private static void SonucAlani(FlowLayoutPanel alan)
     {
         alan.Dock = DockStyle.Fill;
@@ -216,7 +219,7 @@ public class AiAsistanForm : Form
         alan.AutoScroll = true;
         alan.Resize += (_, _) =>
         {
-            foreach (Control c in alan.Controls) c.Width = alan.ClientSize.Width - 6;
+            foreach (Control c in alan.Controls) c.Width = KartGenisligi(alan);
         };
     }
 
@@ -352,7 +355,7 @@ public class AiAsistanForm : Form
             {
                 Text = "Uygun kitap bulunamadı. Farklı kelimelerle tekrar dene.",
                 AutoSize = false,
-                Width = alan.ClientSize.Width - 6,
+                Width = KartGenisligi(alan),
                 Height = 40,
                 ForeColor = Color.FromArgb(100, 116, 139)
             });
@@ -364,7 +367,7 @@ public class AiAsistanForm : Form
             foreach (var s in sonuclar)
             {
                 var oran = enYuksek <= 0 ? 0 : s.Puan / enYuksek;
-                alan.Controls.Add(new SonucKarti(sira++, s, oran) { Width = alan.ClientSize.Width - 6 });
+                alan.Controls.Add(new SonucKarti(sira++, s, oran) { Width = KartGenisligi(alan) });
             }
         }
         alan.ResumeLayout();
