@@ -112,12 +112,12 @@ public class UyeListeForm : Form
         ustPanel.Controls.Add(cmbTip);
         ustPanel.Controls.Add(dugmeler);
 
-        GridStil.Sutun(gv, nameof(UyeSatiri.AdSoyad), "Ad Soyad", 180);
+        GridStil.Sutun(gv, nameof(UyeSatiri.AdSoyad), "Ad Soyad", 150);
         GridStil.Sutun(gv, nameof(UyeSatiri.Tip), "Tip", 80);
         GridStil.Sutun(gv, nameof(UyeSatiri.No), "Numara", 100);
-        GridStil.Sutun(gv, nameof(UyeSatiri.Birim), "Bölüm / Birim", 160);
+        GridStil.Sutun(gv, nameof(UyeSatiri.Birim), "Bölüm / Birim", 210);
         GridStil.Sutun(gv, nameof(UyeSatiri.Telefon), "Telefon", 130);
-        GridStil.Sutun(gv, nameof(UyeSatiri.Eposta), "E-posta", 190);
+        GridStil.Sutun(gv, nameof(UyeSatiri.Eposta), "E-posta", 180);
         GridStil.TarihSutunu(GridStil.Sutun(gv, nameof(UyeSatiri.KayitTarihi), "Kayıt", 90));
         GridStil.Sutun(gv, nameof(UyeSatiri.Odunc), "Ödünçte", 80, ortala: true);
 
