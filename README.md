@@ -19,7 +19,7 @@ Bir üniversite kütüphanesinin kitap, üye ve ödünç işlemlerini yöneten m
   - Teslim tarihi geçmiş kitabı olan üye yeni kitap alamaz.
   - Rafta kopyası kalmayan kitap ve üyenin zaten elinde olan kitap ödünç verilemez.
 - **Özet ekranı:** Kitap, üye, ödünç ve gecikme göstergeleri; türlere göre dağılım, en çok okunan türler ve son 6 ayın ödünç grafiği; gecikmiş ödünçler listesi.
-- **PDF raporları:** Kitap, üye ve ödünç listeleri başlıklı ve sayfa numaralı PDF olarak kaydedilir; gecikenler raporda kırmızı görünür.
+- **PDF raporları:** Kitap, üye ve ödünç listeleri başlıklı ve sayfa numaralı PDF olarak kaydedilir; gecikenler raporda kırmızı görünür. Windows'un **Microsoft Print to PDF** yazıcısını kullanır.
 - **Tablolar:** Filtre satırı, sütuna göre gruplama, sıralama ve **Excel'e aktarma**.
 - **Akıllı Asistan:**
   - **Doğal dille arama:** "uzay ve gelecek" gibi bir cümleyle katalogdaki en uygun kitaplar bulunur.

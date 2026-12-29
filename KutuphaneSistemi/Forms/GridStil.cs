@@ -1,12 +1,11 @@
 using System.Diagnostics;
-using DevExpress.Drawing;
-using DevExpress.Drawing.Printing;
 using DevExpress.Utils;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid;
 using DevExpress.XtraGrid.Columns;
 using DevExpress.XtraGrid.Views.Grid;
-using DevExpress.XtraPrinting;
+using KutuphaneSistemi.Models;
+using KutuphaneSistemi.Services;
 
 namespace KutuphaneSistemi.Forms;
 
@@ -30,10 +29,6 @@ public static class GridStil
         gv.GroupPanelText = "Gruplamak için bir sütun başlığını buraya sürükleyin";
         gv.RowHeight = 30;
         gv.Appearance.HeaderPanel.FontStyleDelta = FontStyle.Bold;
-        gv.AppearancePrint.HeaderPanel.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
-        gv.AppearancePrint.HeaderPanel.BackColor = Color.FromArgb(226, 232, 240);
-        gv.AppearancePrint.Row.Font = new Font("Segoe UI", 9F);
-        gv.AppearancePrint.Lines.BackColor = Color.FromArgb(203, 213, 225);
 
         return (gc, gv);
     }
@@ -95,36 +90,27 @@ public static class GridStil
 
     private static void PdfOlustur(GridControl gc, string yol, string baslik, string altBilgi)
     {
-        using var ps = new PrintingSystem();
-        using var link = new PrintableComponentLink(ps)
-        {
-            Component = gc,
-            Landscape = true,
-            PaperKind = DXPaperKind.A4,
-            Margins = new DXMargins(50, 50, 50, 100)
-        };
+        var gv = (GridView)gc.MainView;
+        var kolonlar = gv.VisibleColumns.Cast<GridColumn>().ToList();
 
-        link.CreateReportHeaderArea += (_, e) =>
-        {
-            var genislik = e.Graph.ClientPageSize.Width;
-            e.Graph.StringFormat = new BrickStringFormat(DXStringAlignment.Near, DXStringAlignment.Center);
-            e.Graph.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
-            e.Graph.DrawString(baslik, Color.FromArgb(15, 23, 42), new RectangleF(0, 0, genislik, 32), BorderSide.None);
-            e.Graph.Font = new Font("Segoe UI", 9F);
-            e.Graph.DrawString($"Kütüphane Yönetim Sistemi  •  {DateTime.Now:dd.MM.yyyy HH:mm}  •  {altBilgi}",
-                Color.FromArgb(100, 116, 139), new RectangleF(0, 32, genislik, 34), BorderSide.None);
-        };
+        var sutunlar = kolonlar.Select(k => new PdfRapor.Sutun(k.Caption, k.VisibleWidth,
+            k.AppearanceCell.TextOptions.HAlignment == HorzAlignment.Center)).ToList();
 
-        link.CreateMarginalFooterArea += (_, e) =>
+        var satirlar = new List<PdfRapor.Satir>();
+        for (var i = 0; i < gv.DataRowCount; i++)
         {
-            e.Graph.Font = new Font("Segoe UI", 8F);
-            e.Graph.StringFormat = new BrickStringFormat(DXStringAlignment.Far);
-            e.Graph.DrawPageInfo(PageInfo.NumberOfTotal, "Sayfa {0} / {1}", Color.FromArgb(100, 116, 139),
-                new RectangleF(0, 5, e.Graph.ClientPageSize.Width, 20), BorderSide.None);
-        };
+            var gecikti = gv.GetRow(i) is OduncDetay { Gecikti: true, IadeEdildi: false };
+            var hucreler = kolonlar.Select(k =>
+            {
+                var vurgula = gecikti && k.FieldName is (nameof(OduncDetay.DurumMetni) or nameof(OduncDetay.Ceza));
+                return new PdfRapor.Hucre(gv.GetRowCellDisplayText(i, k),
+                    vurgula ? Color.FromArgb(220, 38, 38) : null, vurgula);
+            }).ToList();
+            satirlar.Add(new PdfRapor.Satir(hucreler, gecikti ? Color.FromArgb(254, 242, 242) : null));
+        }
 
-        link.CreateDocument();
-        link.ExportToPdf(yol);
+        var altBaslik = $"Kütüphane Yönetim Sistemi  •  {DateTime.Now:dd.MM.yyyy HH:mm}  •  {altBilgi}";
+        new PdfRapor(baslik, altBaslik, sutunlar, satirlar).Kaydet(yol);
     }
 
     public static void ExcelDugmesi(Button b)
