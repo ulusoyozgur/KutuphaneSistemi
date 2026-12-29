@@ -19,6 +19,7 @@ Bir üniversite kütüphanesinin kitap, üye ve ödünç işlemlerini yöneten m
   - Teslim tarihi geçmiş kitabı olan üye yeni kitap alamaz.
   - Rafta kopyası kalmayan kitap ve üyenin zaten elinde olan kitap ödünç verilemez.
 - **Özet ekranı:** Kitap, üye, ödünç ve gecikme göstergeleri; türlere göre dağılım, en çok okunan türler ve son 6 ayın ödünç grafiği; gecikmiş ödünçler listesi.
+- **PDF raporları:** Kitap, üye ve ödünç listeleri başlıklı ve sayfa numaralı PDF olarak kaydedilir; gecikenler raporda kırmızı görünür.
 - **Tablolar:** Filtre satırı, sütuna göre gruplama, sıralama ve **Excel'e aktarma**.
 - **Akıllı Asistan:**
   - **Doğal dille arama:** "uzay ve gelecek" gibi bir cümleyle katalogdaki en uygun kitaplar bulunur.
@@ -38,6 +39,10 @@ Bir üniversite kütüphanesinin kitap, üye ve ödünç işlemlerini yöneten m
 Gecikmiş kitabı olan üyeye yeni kitap verilmek istendiğinde:
 
 ![Kural uyarısı](docs/06-kural.png)
+
+Programın ürettiği PDF raporu:
+
+![PDF raporu](docs/07-pdf.png)
 
 ## Kullanılan Teknolojiler
 
@@ -84,6 +89,8 @@ KutuphaneSistemi/
 2. **DevExpress WinForms 26.1** kurulu olmalı (deneme sürümü yeterli).
 3. `KutuphaneSistemi.slnx` dosyasını Visual Studio ile açıp **▶ Başlat**'a basın.
 4. Veritabanı (`kutuphane.db`) ilk çalıştırmada otomatik oluşturulur. Hazır veriyle denemek için ribbon'daki **Örnek Veri** düğmesine basın.
+
+Kurulum dosyası için proje **Release** yapılandırmasında derlenir; çıktı gerekli .NET bileşenlerini içerir.
 
 ### Gemini'yi etkinleştirme (isteğe bağlı)
 

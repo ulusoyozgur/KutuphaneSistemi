@@ -33,6 +33,7 @@ public class UyeListeForm : Form
     private readonly Button btnDuzenle = new();
     private readonly Button btnSil = new();
     private readonly Button btnExcel = new();
+    private readonly Button btnPdf = new();
     private readonly Label lblDurum = new();
 
     private const string TipTumu = "Tüm üyeler";
@@ -95,6 +96,9 @@ public class UyeListeForm : Form
         GridStil.ExcelDugmesi(btnExcel);
         btnExcel.Click += (_, _) => GridStil.ExceleAktar(this, gc, "uyeler");
 
+        GridStil.PdfDugmesi(btnPdf);
+        btnPdf.Click += (_, _) => GridStil.PdfeAktar(this, gc, "uyeler", "Üye Listesi", lblDurum.Text);
+
         var dugmeler = new FlowLayoutPanel
         {
             Dock = DockStyle.Right,
@@ -102,7 +106,7 @@ public class UyeListeForm : Form
             WrapContents = false,
             AutoSize = true
         };
-        dugmeler.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnSil, btnExcel });
+        dugmeler.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnSil, btnExcel, btnPdf });
 
         ustPanel.Controls.Add(txtArama);
         ustPanel.Controls.Add(cmbTip);

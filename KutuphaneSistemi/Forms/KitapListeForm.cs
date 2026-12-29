@@ -17,6 +17,7 @@ public class KitapListeForm : Form
     private readonly Button btnDuzenle = new();
     private readonly Button btnSil = new();
     private readonly Button btnExcel = new();
+    private readonly Button btnPdf = new();
     private readonly Label lblDurum = new();
 
     public KitapListeForm()
@@ -58,6 +59,9 @@ public class KitapListeForm : Form
         GridStil.ExcelDugmesi(btnExcel);
         btnExcel.Click += (_, _) => GridStil.ExceleAktar(this, gc, "kitaplar");
 
+        GridStil.PdfDugmesi(btnPdf);
+        btnPdf.Click += (_, _) => GridStil.PdfeAktar(this, gc, "kitaplar", "Kitap Listesi", lblDurum.Text);
+
         var dugmeler = new FlowLayoutPanel
         {
             Dock = DockStyle.Right,
@@ -65,7 +69,7 @@ public class KitapListeForm : Form
             AutoSize = true,
             WrapContents = false
         };
-        dugmeler.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnSil, btnExcel });
+        dugmeler.Controls.AddRange(new Control[] { btnEkle, btnDuzenle, btnSil, btnExcel, btnPdf });
 
         ustPanel.Controls.Add(txtArama);
         ustPanel.Controls.Add(dugmeler);

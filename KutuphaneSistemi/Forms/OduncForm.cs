@@ -29,6 +29,7 @@ public class OduncForm : Form
     private readonly TextBox txtArama = new();
     private readonly Button btnIade = new();
     private readonly Button btnExcel = new();
+    private readonly Button btnPdf = new();
     private readonly GridControl gc;
     private readonly GridView gv;
     private readonly Label lblDurum = new();
@@ -115,6 +116,7 @@ public class OduncForm : Form
 
         btnIade.Text = "↩  İade Al";
         btnIade.Size = new Size(130, 36);
+        btnIade.Margin = new Padding(8, 0, 0, 0);
         btnIade.FlatStyle = FlatStyle.Flat;
         btnIade.FlatAppearance.BorderSize = 0;
         btnIade.BackColor = Color.FromArgb(217, 119, 6);
@@ -126,8 +128,12 @@ public class OduncForm : Form
         GridStil.ExcelDugmesi(btnExcel);
         btnExcel.Click += (_, _) => GridStil.ExceleAktar(this, gc, "odunc_kayitlari");
 
+        GridStil.PdfDugmesi(btnPdf);
+        btnPdf.Click += (_, _) => GridStil.PdfeAktar(this, gc, "odunc_raporu", RaporBasligi(), lblDurum.Text);
+
         var sag = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, WrapContents = false };
         sag.Controls.Add(txtArama);
+        sag.Controls.Add(btnPdf);
         sag.Controls.Add(btnExcel);
         sag.Controls.Add(btnIade);
 
@@ -189,6 +195,11 @@ public class OduncForm : Form
             if (r.Checked && IsHandleCreated) Listele();
         };
     }
+
+    private string RaporBasligi() =>
+        rdoGecikenler.Checked ? "Gecikmiş Ödünçler Raporu"
+        : rdoTumu.Checked ? "Ödünç Geçmişi Raporu"
+        : "Ödünçteki Kitaplar Raporu";
 
     private void TabloyuHazirla()
     {

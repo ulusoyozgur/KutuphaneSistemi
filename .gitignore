@@ -12,3 +12,4 @@ obj/
 appsettings.Local.json
 ai_ayarlari.json
 *.log
+teslim/
