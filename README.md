@@ -1,3 +1,5 @@
+<img src="docs/logo.png" width="96" alt="Logo">
+
 # Yapay Zekâ Destekli Kütüphane ve Kitap Ödünç Yönetim Sistemi
 
 Bir üniversite kütüphanesinin kitap, üye ve ödünç işlemlerini yöneten masaüstü uygulaması. Kitaplar doğal dille aranabiliyor ve üyelere okuma geçmişlerine göre kişisel kitap önerisi yapılıyor.

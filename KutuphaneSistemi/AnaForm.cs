@@ -37,6 +37,7 @@ public partial class AnaForm : RibbonForm
     private void ArayuzuKur()
     {
         Text = "Kütüphane Yönetim Sistemi";
+        IconOptions.Icon = new Icon(typeof(AnaForm), "logo.ico");
         WindowState = FormWindowState.Maximized;
         IsMdiContainer = true;
 
