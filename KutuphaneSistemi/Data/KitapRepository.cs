@@ -23,9 +23,9 @@ public class KitapRepository
         using var baglanti = Veritabani.BaglantiAc();
         return baglanti.Query<Kitap>("""
             SELECT * FROM Kitaplar
-            WHERE Baslik LIKE @desen OR Yazar LIKE @desen OR Tur LIKE @desen
+            WHERE icerir(Baslik, @aranan) OR icerir(Yazar, @aranan) OR icerir(Tur, @aranan)
             ORDER BY Baslik
-            """, new { desen = $"%{metin.Trim()}%" }).ToList();
+            """, new { aranan = metin.Trim() }).ToList();
     }
 
     public int Ekle(Kitap kitap)

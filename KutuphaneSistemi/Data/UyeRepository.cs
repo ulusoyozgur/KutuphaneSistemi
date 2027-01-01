@@ -43,10 +43,10 @@ public class UyeRepository
         using var baglanti = Veritabani.BaglantiAc();
         return baglanti.Query<UyeSatiri>("""
             SELECT * FROM Uyeler
-            WHERE Ad LIKE @desen OR Soyad LIKE @desen OR (Ad || ' ' || Soyad) LIKE @desen
-               OR OgrenciNo LIKE @desen OR SicilNo LIKE @desen OR Eposta LIKE @desen
+            WHERE icerir(Ad || ' ' || Soyad, @aranan)
+               OR icerir(OgrenciNo, @aranan) OR icerir(SicilNo, @aranan) OR icerir(Eposta, @aranan)
             ORDER BY Ad, Soyad
-            """, new { desen = $"%{metin.Trim()}%" })
+            """, new { aranan = metin.Trim() })
             .Select(Donustur).ToList();
     }
 

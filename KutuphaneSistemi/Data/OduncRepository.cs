@@ -41,7 +41,7 @@ public class OduncRepository
         if (filtre == Filtre.Gecikenler)
             kosullar.Add("o.IadeTarihi IS NULL AND o.SonTeslimTarihi < @bugun");
         if (!string.IsNullOrWhiteSpace(arama))
-            kosullar.Add("(k.Baslik LIKE @desen OR k.Yazar LIKE @desen OR (u.Ad || ' ' || u.Soyad) LIKE @desen)");
+            kosullar.Add("(icerir(k.Baslik, @aranan) OR icerir(k.Yazar, @aranan) OR icerir(u.Ad || ' ' || u.Soyad, @aranan))");
 
         var where = kosullar.Count == 0 ? "" : " WHERE " + string.Join(" AND ", kosullar);
         var sql = DetaySorgusu + where + " ORDER BY o.IadeTarihi IS NOT NULL, o.SonTeslimTarihi, o.Id DESC";
@@ -50,7 +50,7 @@ public class OduncRepository
         return baglanti.Query<OduncSatiri>(sql, new
         {
             bugun = Metin(DateTime.Today),
-            desen = $"%{arama.Trim()}%"
+            aranan = arama.Trim()
         }).Select(Donustur).ToList();
     }
 

@@ -20,8 +20,17 @@ public static class Veritabani
         komut.CommandText = "PRAGMA foreign_keys = ON;";
         komut.ExecuteNonQuery();
 
+        baglanti.CreateFunction<string?, string?, bool>("icerir", Icerir, isDeterministic: true);
+
         return baglanti;
     }
+
+    private static bool Icerir(string? metin, string? aranan) =>
+        metin != null && aranan != null &&
+        Sadelestir(metin).Contains(Sadelestir(aranan), StringComparison.Ordinal);
+
+    private static string Sadelestir(string metin) =>
+        metin.Replace('İ', 'i').Replace('I', 'i').Replace('ı', 'i').ToLowerInvariant();
 
     public static void Hazirla()
     {
